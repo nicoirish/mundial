@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pau 🌍⚽</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:   #1a6b3a;
+      --green-light: #22883f;
+      --gold:    #d4a847;
+      --cream:   #fdf9f2;
+      --white:   #ffffff;
+      --dark:    #1a1a1a;
+      --red:     #c0392b;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--cream);
+      color: var(--dark);
+      overflow-x: hidden;
+    }
+
+    .field-bg {
+      position: fixed;
+      inset: 0;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          rgba(34,136,63,.08) 0px, rgba(34,136,63,.08) 40px,
+          transparent 40px, transparent 80px
+        ),
+        linear-gradient(160deg, #e8f5ec 0%, #fdf9f2 60%, #fef6e4 100%);
+      z-index: 0;
+    }
+
+    .screen {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      display: none;
+    }
+    .screen.active { display: flex; }
+
+    .ball-emoji {
+      font-size: 4rem;
+      animation: bounce 1.4s ease-in-out infinite;
+      margin-bottom: 1.2rem;
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-16px); }
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      color: var(--green);
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 2rem 2.2rem;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 8px 32px rgba(26,107,58,.12);
+      margin-bottom: 2rem;
+    }
+
+    .card p {
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: #333;
+    }
+
+    .card p strong { color: var(--green); }
+
+    .tag {
+      display: inline-block;
+      background: var(--green);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: .28rem .9rem;
+      border-radius: 50px;
+      margin-bottom: 1.2rem;
+    }
+
+    .btn-main {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      padding: .9rem 2.6rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: background .2s, transform .15s;
+      box-shadow: 0 4px 16px rgba(26,107,58,.25);
+    }
+    .btn-main:hover {
+      background: var(--green-light);
+      transform: translateY(-2px);
+    }
+
+    .question-box {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 5.5vw, 2.8rem);
+      color: var(--green);
+      margin-bottom: .5rem;
+    }
+    .sub-q {
+      font-size: 1rem;
+      color: #666;
+      margin-bottom: 2.5rem;
+    }
+
+    .choices {
+      position: relative;
+      display: flex;
+      gap: 1.2rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      /* altura fija para que el layout no salte cuando el No se va a fixed */
+      min-height: 60px;
+      align-items: center;
+    }
+
+    .btn-yes {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      padding: 1rem 3rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 18px rgba(26,107,58,.3);
+      position: relative;
+      z-index: 2;
+    }
+    .btn-yes:hover {
+      background: var(--green-light);
+      transform: scale(1.06);
+      box-shadow: 0 6px 24px rgba(26,107,58,.4);
+    }
+
+    .btn-no {
+      background: var(--white);
+      color: var(--red);
+      border: 2px solid var(--red);
+      padding: 1rem 3rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      white-space: nowrap;
+      /* empieza en flujo normal, JS lo pasa a fixed al primer intento */
+      position: relative;
+      z-index: 2;
+      /* sin transición al inicio para que no haya lag en el primer toque */
+      transition: none;
+      /* evita el highlight azul en móvil al tocar */
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .no-counter {
+      margin-top: 1.4rem;
+      font-size: .9rem;
+      color: #999;
+      min-height: 1.3em;
+      font-style: italic;
+    }
+
+    .confetti-wrap {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      animation: pop .5s ease;
+    }
+    @keyframes pop {
+      0%   { transform: scale(0); opacity:0; }
+      70%  { transform: scale(1.2); }
+      100% { transform: scale(1); opacity:1; }
+    }
+
+    .hoodie-section {
+      margin-top: 1.8rem;
+      background: linear-gradient(135deg,#fef6e4,#fff);
+      border: 2px dashed var(--gold);
+      border-radius: 16px;
+      padding: 1.4rem 1.8rem;
+      max-width: 420px;
+    }
+    .hoodie-section h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      color: var(--gold);
+      margin-bottom: .6rem;
+    }
+    .hoodie-section p {
+      font-size: .97rem;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .hearts {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+      overflow: hidden;
+    }
+    .heart {
+      position: absolute;
+      font-size: 1.5rem;
+      animation: float-up 3s ease-in forwards;
+      opacity: 0;
+    }
+    @keyframes float-up {
+      0%   { opacity:1; transform: translateY(0) scale(1); }
+      100% { opacity:0; transform: translateY(-80vh) scale(.5); }
+    }
+
+    @media (max-width: 420px) {
+      .card { padding: 1.5rem 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="field-bg"></div>
+<div class="hearts" id="hearts"></div>
+
+<!-- SCREEN 1 -->
+<section class="screen active" id="s1">
+  <div class="ball-emoji">⚽</div>
+  <span class="tag">Comunicado oficial 📋</span>
+  <h1>Mi princesita pollito,<br>tengo que<br>disculparme…</h1>
+  <div class="card">
+    <p>
+      Sin querer te mandé mis predicciones del Mundial <strong>sin ver tus mensajitos</strong>. 
+      Los vi después poque taba viendo la fotito y me sentí mal poque juntis las haríamos :c <br><br>
+      No fue intencional, te lo juro enshelio :(.<br><br>
+      ¿Me darías una oportunidad?
+    </p>
+  </div>
+  <button class="btn-main" onclick="goTo('s2')">Dale, te escucho Niquito </button>
+</section>
+
+<!-- SCREEN 2 -->
+<section class="screen" id="s2">
+  <div class="question-box">Me perdonas mi cachetitos? 😔</div>
+  <p class="sub-q">Piénsalo bien antes de responder…</p>
+
+  <div class="choices" id="choicesBox">
+    <button class="btn-yes" onclick="goTo('s3')">✅ Sí</button>
+    <button class="btn-no" id="btnNo">❌ No</button>
+  </div>
+  <p class="no-counter" id="noMsg"></p>
+</section>
+
+<!-- SCREEN 3 -->
+<section class="screen" id="s3">
+  <div class="confetti-wrap">🎉💗</div>
+  <h1>¡Siii me perdonaste<br>lo sabía :D !</h1>
+  <div class="card">
+    <p>
+      Hoy hacemos juntiiss las predicciones del Mundial, te lo prometo mi niña chiquitita. 
+      Tú y yo hacemos el análisis táctico c: 
+      y terminamos consintiendonos 💞
+    </p>
+  </div>
+
+  <div class="hoodie-section">
+    <h3>🧥 Una cosita más mi niña lindita…</h3>
+    <p>
+      También necesito que me ayudes con mi hoodie nuevo 
+      Me gustaría vestirme como a ti te gushta mi chiquis 
+      Me ayudas con eso también 😘
+    </p>
+  </div>
+</section>
+
+<script>
+  let noCount = 0;
+  let isMoving = false; // evita que dos eventos disparen a la vez
+
+  const msgs = [
+    "Ese botón no funciona 🤔",
+    "En serio mi vidita jsksksks, está dañado…",
+    "Ya deja de intentarlo mi amorcito jsksskjskj",
+    "No funciona :c",
+    "Mira para donde salió corriendo mi niña linda 💨",
+    "Dale al Sí, mi chiquis por fiis 😭",
+    'El "No" se fue de vacaciones ✈️',
+    "Última oportunidad para el No… ya no, se fue.",
+    "¡Sólo queda una opción! ;D",
+  ];
+
+  function goTo(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 's3') launchHearts();
+  }
+
+  function runAway(e) {
+    // bloquea el click/tap real — el No nunca debe ejecutar acción
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (isMoving) return;
+    isMoving = true;
+
+    const btn = document.getElementById('btnNo');
+
+    noCount++;
+    document.getElementById('noMsg').textContent = msgs[Math.min(noCount - 1, msgs.length - 1)];
+
+    if (noCount >= 9) {
+      btn.style.transition = 'opacity .3s';
+      btn.style.opacity = '0';
+      btn.style.pointerEvents = 'none';
+      isMoving = false;
+      return;
+    }
+
+    // la primera vez: sacar del flujo y posicionar donde estaba
+    if (btn.style.position !== 'fixed') {
+      const r = btn.getBoundingClientRect();
+      btn.style.position = 'fixed';
+      btn.style.left = r.left + 'px';
+      btn.style.top  = r.top  + 'px';
+      btn.style.transform = 'none';
+      btn.style.margin = '0';
+    }
+
+    // nueva posición aleatoria dentro de la pantalla
+    const margin = 80;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const btnW = btn.offsetWidth;
+    const btnH = btn.offsetHeight;
+
+    const newLeft = margin + Math.random() * (vw - btnW - margin * 2);
+    const newTop  = margin + Math.random() * (vh - btnH - margin * 2);
+
+    const size = Math.max(0.55, 1 - noCount * 0.06);
+    const alpha = Math.max(0.15, 1 - noCount * 0.1);
+
+    btn.style.transition = 'left .22s ease, top .22s ease, transform .22s, opacity .22s';
+    btn.style.left    = newLeft + 'px';
+    btn.style.top     = newTop  + 'px';
+    btn.style.transform = `scale(${size})`;
+    btn.style.opacity = String(alpha);
+
+    setTimeout(() => { isMoving = false; }, 250);
+  }
+
+  // Adjuntar eventos al botón No: mouse + touch, ambos llaman a runAway
+  const btnNo = document.getElementById('btnNo');
+  btnNo.addEventListener('mouseenter', runAway);   // desktop: al pasar el mouse
+  btnNo.addEventListener('touchstart',  runAway, { passive: false }); // móvil: al tocar
+  btnNo.addEventListener('click',       runAway);  // por si acaso llega un click
+
+  function launchHearts() {
+    const container = document.getElementById('hearts');
+    const emojis = ['💚','❤️','⚽','🌍','💛','🤍'];
+    for (let i = 0; i < 28; i++) {
+      setTimeout(() => {
+        const h = document.createElement('span');
+        h.className = 'heart';
+        h.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        h.style.left = Math.random() * 100 + 'vw';
+        h.style.top  = '100vh';
+        h.style.animationDelay = Math.random() * 1.2 + 's';
+        h.style.fontSize = (1 + Math.random() * 1.5) + 'rem';
+        container.appendChild(h);
+        setTimeout(() => h.remove(), 3500);
+      }, i * 60);
+    }
+  }
+</script>
+</body>
+</html>
